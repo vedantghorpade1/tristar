@@ -7,6 +7,7 @@
  */
 export type Role =
   | "owner"
+  | "super_admin"
   | "admin"
   | "manager"
   | "supervisor"
@@ -18,6 +19,7 @@ export type Role =
 
 export const ROLE_HIERARCHY: Record<Role, number> = {
   owner: 100,
+  super_admin: 95,
   admin: 90,
   manager: 80,
   supervisor: 70,
@@ -29,7 +31,8 @@ export const ROLE_HIERARCHY: Record<Role, number> = {
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
-  owner: "Super Administrator",
+  owner: "Owner",
+  super_admin: "Super Administrator",
   admin: "Administrator",
   manager: "Manager",
   supervisor: "Supervisor",
@@ -42,4 +45,12 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 export function hasRole(userRole: Role, minimum: Role) {
   return (ROLE_HIERARCHY[userRole] ?? 0) >= (ROLE_HIERARCHY[minimum] ?? 0);
+}
+
+export function canImportLeads(userRole: Role) {
+  return userRole === "owner" || userRole === "super_admin";
+}
+
+export function canDistributeLeads(userRole: Role) {
+  return userRole === "owner";
 }

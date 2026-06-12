@@ -12,6 +12,7 @@ const UserSchema = new Schema(
       type: String,
       enum: [
         "owner",
+        "super_admin",
         "admin",
         "manager",
         "supervisor",

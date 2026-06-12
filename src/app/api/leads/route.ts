@@ -3,6 +3,7 @@ import Lead from "@/models/Lead";
 import Pipeline, { ensureDefaultPipeline } from "@/models/Pipeline";
 import LeadActivity from "@/models/LeadActivity";
 import { withAuth, ok, bad } from "@/lib/api";
+import type { Role } from "@/lib/roles";
 
 export const GET = withAuth(async ({ req, session }) => {
   const url = new URL(req.url);
@@ -18,11 +19,16 @@ export const GET = withAuth(async ({ req, session }) => {
   const filter: Record<string, unknown> = {
     workspaceId: new mongoose.Types.ObjectId(session.workspaceId),
   };
+  if ((session.role as Role) !== "owner") {
+    filter.assignedTo = new mongoose.Types.ObjectId(session.userId);
+  }
 
   if (stage && stage !== "all") filter.stage = stage;
   if (priority && priority !== "all") filter.priority = priority;
   if (projectId) filter.primaryProjectId = new mongoose.Types.ObjectId(projectId);
-  if (assignedTo) filter.assignedTo = new mongoose.Types.ObjectId(assignedTo);
+  if (assignedTo && (session.role as Role) === "owner") {
+    filter.assignedTo = new mongoose.Types.ObjectId(assignedTo);
+  }
   if (pipelineId && mongoose.isValidObjectId(pipelineId)) {
     filter.pipelineId = new mongoose.Types.ObjectId(pipelineId);
   }

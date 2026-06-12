@@ -152,6 +152,11 @@ const LeadSchema = new Schema(
     assignedAt: Date,
     teamId: { type: Schema.Types.ObjectId, ref: "Team" },
 
+    importBatchId: { type: Schema.Types.ObjectId, ref: "LeadImport", index: true },
+    importedAt: { type: Date, index: true },
+    importedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    importFileName: String,
+
     score: ScoreSchema,
     nextActionAt: { type: Date, index: true },
     nextActionType: { type: String, enum: ["call", "whatsapp", "email", "sms", "site_visit", "meeting"], default: "call" },
@@ -185,6 +190,8 @@ LeadSchema.index({ workspaceId: 1, stage: 1, assignedTo: 1 });
 LeadSchema.index({ workspaceId: 1, pipelineId: 1, stage: 1 });
 LeadSchema.index({ workspaceId: 1, createdAt: -1 });
 LeadSchema.index({ workspaceId: 1, nextActionAt: 1 });
+LeadSchema.index({ workspaceId: 1, importedAt: -1 });
+LeadSchema.index({ workspaceId: 1, assignedTo: 1, importedAt: -1 });
 
 export type LeadDoc = InferSchemaType<typeof LeadSchema> & { _id: mongoose.Types.ObjectId };
 

@@ -3,14 +3,20 @@ import Lead from "@/models/Lead";
 import LeadActivity from "@/models/LeadActivity";
 import Pipeline from "@/models/Pipeline";
 import { withAuth, ok, bad } from "@/lib/api";
+import type { Role } from "@/lib/roles";
 
 export const GET = withAuth<{ id: string }>(async ({ session, params }) => {
   if (!mongoose.isValidObjectId(params.id)) return bad("Invalid id");
 
-  const lead = await Lead.findOne({
+  const filter: Record<string, unknown> = {
     _id: params.id,
     workspaceId: session.workspaceId,
-  })
+  };
+  if ((session.role as Role) !== "owner") {
+    filter.assignedTo = new mongoose.Types.ObjectId(session.userId);
+  }
+
+  const lead = await Lead.findOne(filter)
     .populate({ path: "primaryProjectId", select: "name code location" })
     .populate({ path: "interestedProjects", select: "name code" })
     .populate({ path: "assignedTo", select: "name email avatarUrl" })
@@ -34,10 +40,15 @@ export const PATCH = withAuth<{ id: string }>(async ({ req, session, params }) =
   if (!mongoose.isValidObjectId(params.id)) return bad("Invalid id");
   const body = (await req.json()) as Record<string, unknown>;
 
-  const lead = await Lead.findOne({
+  const filter: Record<string, unknown> = {
     _id: params.id,
     workspaceId: session.workspaceId,
-  });
+  };
+  if ((session.role as Role) !== "owner") {
+    filter.assignedTo = new mongoose.Types.ObjectId(session.userId);
+  }
+
+  const lead = await Lead.findOne(filter);
   if (!lead) return bad("Lead not found", 404);
 
   const fromStage = lead.stage;
@@ -155,10 +166,15 @@ export const PATCH = withAuth<{ id: string }>(async ({ req, session, params }) =
 
 export const DELETE = withAuth<{ id: string }>(async ({ session, params }) => {
   if (!mongoose.isValidObjectId(params.id)) return bad("Invalid id");
-  const lead = await Lead.findOneAndDelete({
+  const filter: Record<string, unknown> = {
     _id: params.id,
     workspaceId: session.workspaceId,
-  });
+  };
+  if ((session.role as Role) !== "owner") {
+    filter.assignedTo = new mongoose.Types.ObjectId(session.userId);
+  }
+
+  const lead = await Lead.findOneAndDelete(filter);
   if (!lead) return bad("Lead not found", 404);
   await LeadActivity.deleteMany({ leadId: lead._id });
   return ok({ ok: true });
